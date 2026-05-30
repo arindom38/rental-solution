@@ -1,0 +1,85 @@
+spring:
+  application:
+    name: rental-solution
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:rental_solution}
+    username: ${POSTGRES_USER:rental_user}
+    password: ${POSTGRES_PASSWORD:rental_pass}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  data:
+    elasticsearch:
+      client:
+        reactive:
+          endpoints: ${ELASTICSEARCH_HOST:localhost}:${ELASTICSEARCH_PORT:9200}
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: rental-solution-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.rentalsolution.*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+domain:
+  api:
+    client-id: ${DOMAIN_CLIENT_ID}
+    client-secret: ${DOMAIN_CLIENT_SECRET}
+    auth-url: ${DOMAIN_AUTH_URL:https://auth.domain.com.au/v1/connect/token}
+    base-url: ${DOMAIN_API_BASE_URL:https://api.domain.com.au}
+    page-size: 20
+
+ingestion:
+  domain:
+    cron: ${DOMAIN_INGESTION_CRON:0 0 */2 * * *}
+    enabled: ${INGESTION_ENABLED:true}
+    states:
+      - NSW
+      - VIC
+      - QLD
+      - WA
+      - SA
+      - TAS
+      - ACT
+      - NT
+  scraper:
+    cron: ${SCRAPER_INGESTION_CRON:0 30 */3 * * *}
+    enabled: ${INGESTION_ENABLED:true}
+    delay-between-requests-ms: 2000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.rentalsolution: INFO
+    org.springframework.web: WARN
