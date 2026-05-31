@@ -65,7 +65,7 @@ public class PropertyDocument {
     @Field(type = FieldType.Integer)
     private Integer bond;
 
-    @Field(type = FieldType.Date, format = DateFormat.date)
+    @Field(type = FieldType.Keyword)
     private String availableFrom;
 
     @Field(type = FieldType.Keyword)

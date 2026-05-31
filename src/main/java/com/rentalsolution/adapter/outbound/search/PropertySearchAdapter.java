@@ -119,14 +119,16 @@ public class PropertySearchAdapter implements PropertySearchPort {
                     .pageSize(query.getPageSize())
                     .build();
 
+        } catch (co.elastic.clients.elasticsearch._types.ElasticsearchException e) {
+            if ("index_not_found_exception".equals(e.error().type())) {
+                log.warn("Elasticsearch index 'properties' not found — no data ingested yet");
+            } else {
+                log.error("Elasticsearch error during search: {}", e.getMessage());
+            }
+            return emptyResult(query);
         } catch (IOException e) {
             log.error("Elasticsearch search failed: {}", e.getMessage());
-            return SearchPropertiesUseCase.SearchResult.builder()
-                    .properties(List.of())
-                    .totalCount(0)
-                    .page(query.getPage())
-                    .pageSize(query.getPageSize())
-                    .build();
+            return emptyResult(query);
         }
     }
 
@@ -147,6 +149,15 @@ public class PropertySearchAdapter implements PropertySearchPort {
         } catch (IOException e) {
             log.error("Failed to delete property {} from index: {}", propertyId, e.getMessage());
         }
+    }
+
+    private SearchPropertiesUseCase.SearchResult emptyResult(SearchPropertiesUseCase.SearchQuery query) {
+        return SearchPropertiesUseCase.SearchResult.builder()
+                .properties(List.of())
+                .totalCount(0)
+                .page(query.getPage())
+                .pageSize(query.getPageSize())
+                .build();
     }
 
     private void applySorting(SearchRequest.Builder request, String sortBy) {

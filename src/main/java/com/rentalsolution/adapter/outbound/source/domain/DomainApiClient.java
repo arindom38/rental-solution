@@ -7,8 +7,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.List;
 
@@ -20,7 +22,7 @@ public class DomainApiClient {
     private final WebClient webClient;
     private final DomainAuthClient authClient;
 
-    @Value("${domain.api.base-url}")
+    @Value("${domain.api.base-url:https://api.domain.com.au}")
     private String baseUrl;
 
     @Value("${domain.api.page-size:20}")
@@ -43,16 +45,31 @@ public class DomainApiClient {
                         .build())
                 .build();
 
-        log.debug("Fetching Domain rental listings for state={} page={}", state, page);
+        log.info("Fetching Domain rental listings: state={} page={}", state, page);
 
-        List<DomainListingResponse> results = webClient.post()
-                .uri(baseUrl + "/v1/listings/residential/_search")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + authClient.getAccessToken())
-                .bodyValue(request)
-                .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<List<DomainListingResponse>>() {})
-                .block();
+        try {
+            List<DomainListingResponse> results = webClient.post()
+                    .uri(baseUrl + "/v1/listings/residential/_search")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + authClient.getAccessToken())
+                    .bodyValue(request)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::is4xxClientError, resp ->
+                            resp.bodyToMono(String.class).map(body -> {
+                                log.error("Domain API {} error: {}", resp.statusCode().value(), body);
+                                return new RuntimeException("Domain API error " + resp.statusCode().value() + ": " + body);
+                            })
+                    )
+                    .bodyToMono(new ParameterizedTypeReference<List<DomainListingResponse>>() {})
+                    .block();
 
-        return results != null ? results : List.of();
+            return results != null ? results : List.of();
+
+        } catch (WebClientResponseException e) {
+            log.error("Domain API request failed: status={} body={}", e.getStatusCode(), e.getResponseBodyAsString());
+            return List.of();
+        } catch (Exception e) {
+            log.error("Domain API request failed: {}", e.getMessage());
+            return List.of();
+        }
     }
 }

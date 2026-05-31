@@ -1,7 +1,7 @@
 CREATE TABLE property_source_listings (
     id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     property_id      UUID NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-    source           listing_source NOT NULL,
+    source           VARCHAR(20) NOT NULL,
     external_id      TEXT NOT NULL,
     listing_url      TEXT NOT NULL,
     weekly_rent      INT,

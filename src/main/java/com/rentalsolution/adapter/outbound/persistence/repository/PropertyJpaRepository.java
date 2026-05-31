@@ -26,7 +26,7 @@ public interface PropertyJpaRepository extends JpaRepository<PropertyEntity, UUI
               AND (:suburb IS NULL OR LOWER(p.suburb) = LOWER(:suburb))
               AND (:postcode IS NULL OR p.postcode = :postcode)
               AND (:state IS NULL OR p.state = :state)
-              AND (:propertyType IS NULL OR p.property_type = CAST(:propertyType AS property_type))
+              AND (:propertyType IS NULL OR p.property_type = :propertyType)
               AND (:bedrooms IS NULL OR p.bedrooms = :bedrooms)
             """, nativeQuery = true)
     RentStatsProjection computeRentStats(

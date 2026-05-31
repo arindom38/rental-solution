@@ -21,13 +21,13 @@ public class DomainAuthClient {
 
     private final WebClient webClient;
 
-    @Value("${domain.api.client-id}")
+    @Value("${domain.api.client-id:}")
     private String clientId;
 
-    @Value("${domain.api.client-secret}")
+    @Value("${domain.api.client-secret:}")
     private String clientSecret;
 
-    @Value("${domain.api.auth-url}")
+    @Value("${domain.api.auth-url:https://auth.domain.com.au/v1/connect/token}")
     private String authUrl;
 
     private final AtomicReference<String> cachedToken = new AtomicReference<>();
@@ -44,6 +44,9 @@ public class DomainAuthClient {
         if (cachedToken.get() != null && Instant.now().isBefore(tokenExpiry)) {
             return cachedToken.get();
         }
+        if (clientId == null || clientId.isBlank() || clientSecret == null || clientSecret.isBlank()) {
+            throw new IllegalStateException("Domain API credentials not configured. Set DOMAIN_CLIENT_ID and DOMAIN_CLIENT_SECRET in your .env file.");
+        }
 
         log.info("Refreshing Domain API access token");
 
@@ -51,7 +54,7 @@ public class DomainAuthClient {
         form.add("grant_type", "client_credentials");
         form.add("client_id", clientId);
         form.add("client_secret", clientSecret);
-        form.add("scope", "api_listings_read api_properties_read");
+        form.add("scope", "api_listings_read");
 
         DomainTokenResponse response = webClient.post()
                 .uri(authUrl)
