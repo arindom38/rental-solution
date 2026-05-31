@@ -7,6 +7,7 @@ An Australian rental property aggregation platform that collects listings from m
 ## Table of Contents
 
 - [Description](#description)
+- [High-Level Design](#high-level-design)
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Tech Stack](#tech-stack)
@@ -29,7 +30,55 @@ Key capabilities:
 - Full-text and filtered search backed by Elasticsearch with Redis caching
 - Rent average / median market stats per suburb, postcode, state
 - Scheduled auto-ingestion + manual trigger endpoint
-- Kafka event bus for downstream consumers
+- Kafka event bus for future downstream consumers
+
+---
+
+## High-Level Design
+
+```
+                        ┌──────────────────┐
+                        │   Client Apps    │
+                        │ (Web / Mobile)   │
+                        └────────┬─────────┘
+                                 │ HTTPS REST
+                                 ▼
+                      ┌──────────────────────┐
+                      │                      │
+                      │   Rental Solution    │
+                      │   Spring Boot API    │
+                      │                      │
+                      └───┬──────┬──────┬────┘
+                          │      │      │
+              ┌───────────┘      │      └────────────┐
+              │ read/write       │ search/index       │ cache
+              ▼                  ▼                    ▼
+     ┌─────────────────┐  ┌───────────────┐  ┌──────────────┐
+     │   PostgreSQL    │  │ Elasticsearch │  │    Redis     │
+     │  (source of     │  │  (full-text   │  │  (5-min TTL  │
+     │    truth)       │  │   search)     │  │   cache)     │
+     └─────────────────┘  └───────────────┘  └──────────────┘
+              │
+              │ publish events
+              ▼
+     ┌─────────────────┐
+     │      Kafka      │
+     │ property.ingest │
+     └─────────────────┘
+
+     ┌────────────────────────────────────────────────┐
+     │            Ingestion (Scheduled + Manual)      │
+     │                                                │
+     │  ┌─────────────────┐   ┌──────────────────┐    │
+     │  │  Domain.com.au  │   │ realestate.com.au│    │
+     │  │   (OAuth2 API)  │   │   (Web Scraper)  │    │
+     │  └────────┬────────┘   └────────┬─────────┘    │
+     │           └──────────┬──────────┘              │
+     │                      │ deduplicate             │
+     │                      ▼                         │
+     │            Spring Boot API                     │
+     └────────────────────────────────────────────────┘
+```
 
 ---
 
